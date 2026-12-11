@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบออกบิลเงินสดออนไลน์ (Cash Bill Generator)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="receipt" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">ระบบออกบิลเงินสดออนไลน์</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">กรอกข้อมูลพร้อมดูตัวอย่าง A4 แบบ Real-time • จำข้อมูลร้านในเครื่อง</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-sample" type="button" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+          <i data-lucide="sparkles" class="w-4 h-4 text-blue-600"></i>
+          <span>ใส่ตัวอย่าง</span>
+        </button>
+        <button id="btn-clear-modal" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">ล้างข้อมูล</span>
+        </button>
+        <button id="btn-pdf" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>บันทึก PDF</span>
+        </button>
+        <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">พิมพ์บิล</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Tab Switcher -->
+    <div class="lg:hidden border-t border-slate-200 bg-slate-50 px-4 py-2 flex gap-2">
+      <button id="tab-edit" type="button" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white shadow-sm transition-colors">
+        กรอกข้อมูลบิล
+      </button>
+      <button id="tab-preview" type="button" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-slate-700 border border-slate-300 transition-colors">
+        ดูตัวอย่าง A4
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left Panel: Form -->
+    <section id="panel-form" class="no-print lg:col-span-5 space-y-5">
+
+      <!-- Document Mode & Language -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">ประเภทเอกสาร</label>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1">
+              <button type="button" data-doc-type="cash_bill" class="doc-type-btn px-3 py-1.5 text-sm font-semibold rounded-md bg-white text-blue-600 shadow-sm transition-all">บิลเงินสด</button>
+              <button type="button" data-doc-type="receipt" class="doc-type-btn px-3 py-1.5 text-sm font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all">ใบเสร็จรับเงิน</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">ภาษาบนเอกสาร</label>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1">
+              <button type="button" data-lang="th" class="lang-btn px-2.5 py-1.5 text-xs font-semibold rounded-md bg-white text-blue-600 shadow-sm transition-all">ไทย</button>
+              <button type="button" data-lang="bilingual" class="lang-btn px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all">ไทย-อังกฤษ</button>
+              <button type="button" data-lang="en" class="lang-btn px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all">English</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seller Info -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="store" class="w-4 h-4 text-blue-600"></i>
+            <h2 class="text-base font-bold text-slate-900">ข้อมูลผู้ขาย / ร้านค้า</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="remember-seller" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500" />
+            <span class="text-xs font-medium text-slate-600">จำข้อมูลร้านในเครื่อง</span>
+          </label>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Logo Upload -->
+          <div class="flex items-center gap-3">
+            <div id="logo-thumb-box" class="w-14 h-14 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+              <i data-lucide="image" class="w-5 h-5 text-slate-400"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>อัปโหลดโลโก้</span>
+                  <input id="seller-logo-input" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="btn-remove-logo" type="button" class="hidden px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">ลบโลโก้</button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">รองรับ PNG, JPG (แนะนำขนาดไม่เกิน 500KB)</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="seller-name" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อร้าน / บริษัท / ชื่อ-นามสกุลผู้ขาย</label>
+            <input id="seller-name" type="text" placeholder="เช่น ร้านสุขใจ การค้า" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+          </div>
+
+          <div>
+            <label for="seller-address" class="block text-xs font-semibold text-slate-700 mb-1">ที่อยู่ผู้ขาย</label>
+            <textarea id="seller-address" rows="2" placeholder="เลขที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด รหัสไปรษณีย์" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="seller-taxid" class="block text-xs font-semibold text-slate-700 mb-1">เลขประจำตัวผู้เสียภาษี (13 หลัก)</label>
+              <input id="seller-taxid" type="text" maxlength="17" placeholder="0-0000-00000-00-0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+            <div>
+              <label for="seller-phone" class="block text-xs font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+              <input id="seller-phone" type="text" placeholder="081-234-5678" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="seller-branch-type" class="block text-xs font-semibold text-slate-700 mb-1">สำนักงาน</label>
+              <select id="seller-branch-type" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="none">ไม่ระบุ</option>
+                <option value="hq">สำนักงานใหญ่</option>
+                <option value="branch">สาขาที่...</option>
+              </select>
+            </div>
+            <div id="branch-code-wrap" class="hidden">
+              <label for="seller-branch-code" class="block text-xs font-semibold text-slate-700 mb-1">ระบุรหัส/ชื่อสาขา</label>
+              <input id="seller-branch-code" type="text" placeholder="เช่น 00001" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Buyer Info -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+          <i data-lucide="user" class="w-4 h-4 text-blue-600"></i>
+          <h2 class="text-base font-bold text-slate-900">ข้อมูลผู้ซื้อ / ลูกค้า</h2>
+        </div>
+
+        <div>
+          <label for="buyer-name" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้ซื้อ / ลูกค้า</label>
+          <input id="buyer-name" type="text" placeholder="เช่น ลูกค้าทั่วไป หรือ ชื่อบริษัท/ผู้ซื้อ" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+        </div>
+        <div>
+          <label for="buyer-address" class="block text-xs font-semibold text-slate-700 mb-1">ที่อยู่ผู้ซื้อ (ไม่บังคับ)</label>
+          <textarea id="buyer-address" rows="2" placeholder="ที่อยู่ผู้ซื้อ" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none"></textarea>
+        </div>
+        <div>
+          <label for="buyer-taxid" class="block text-xs font-semibold text-slate-700 mb-1">เลขประจำตัวผู้เสียภาษีผู้ซื้อ (ไม่บังคับ)</label>
+          <input id="buyer-taxid" type="text" maxlength="17" placeholder="เลข 13 หลัก (ถ้ามี)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Document & Payment Info -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+          <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i>
+          <h2 class="text-base font-bold text-slate-900">ข้อมูลเอกสารและการชำระเงิน</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="doc-no" class="block text-xs font-semibold text-slate-700 mb-1">เลขที่เอกสาร</label>
+            <div class="flex gap-1.5">
+              <input id="doc-no" type="text" class="flex-1 min-w-0 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+              <button id="btn-next-docno" type="button" title="รันเลขที่ถัดไป (+1)" class="px-2.5 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg shrink-0 transition-colors">
+                +1
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="doc-date" class="block text-xs font-semibold text-slate-700 mb-1">วันที่ออกเอกสาร</label>
+            <input id="doc-date" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="payment-method" class="block text-xs font-semibold text-slate-700 mb-1">วิธีชำระเงิน</label>
+            <select id="payment-method" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+              <option value="cash">เงินสด (Cash)</option>
+              <option value="transfer">โอนเงิน (Bank Transfer)</option>
+              <option value="cheque">เช็ค (Cheque)</option>
+              <option value="card">บัตรเครดิต/เดบิต (Card)</option>
+            </select>
+          </div>
+          <div id="bank-wrap" class="hidden">
+            <label for="payment-bank" class="block text-xs font-semibold text-slate-700 mb-1">ธนาคาร / เลขอ้างอิง</label>
+            <input id="payment-bank" type="text" placeholder="เช่น กสิกรไทย xxx-x-xxxxx-x" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Line Items -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="list-ordered" class="w-4 h-4 text-blue-600"></i>
+            <h2 class="text-base font-bold text-slate-900">รายการสินค้า / บริการ</h2>
+          </div>
+          <button id="btn-add-item" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>เพิ่มรายการ</span>
+          </button>
+        </div>
+
+        <div id="items-list" class="space-y-3"></div>
+
+        <!-- Discount & Totals Summary -->
+        <div class="pt-3 border-t border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-slate-600">รวมเป็นเงิน</span>
+            <span id="form-subtotal" class="text-sm font-semibold text-slate-900">0.00 บาท</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="has-discount" type="checkbox" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500" />
+              <span class="text-sm font-medium text-slate-700">มีส่วนลดท้ายบิล</span>
+            </label>
+            <div id="discount-controls" class="hidden flex items-center gap-1.5">
+              <input id="discount-value" type="number" min="0" step="0.01" value="0" class="w-24 px-2.5 py-1.5 text-sm text-right border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+              <select id="discount-type" class="px-2 py-1.5 text-sm border border-slate-300 rounded-lg bg-white outline-none">
+                <option value="baht">บาท</option>
+                <option value="percent">%</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-base font-bold text-slate-900">จำนวนเงินรวมทั้งสิ้น</span>
+            <span id="form-grand-total" class="text-lg font-bold text-blue-600">0.00 บาท</span>
+          </div>
+          <div class="bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 text-xs text-blue-900 flex items-center justify-between gap-2">
+            <span class="font-semibold shrink-0">ตัวอักษร:</span>
+            <span id="form-baht-text" class="font-medium text-right">ศูนย์บาทถ้วน</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes & Signatures -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+          <i data-lucide="pen-tool" class="w-4 h-4 text-blue-600"></i>
+          <h2 class="text-base font-bold text-slate-900">หมายเหตุและผู้ลงนาม</h2>
+        </div>
+
+        <div>
+          <label for="doc-note" class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุ (ไม่บังคับ)</label>
+          <textarea id="doc-note" rows="2" placeholder="เช่น สินค้าซื้อแล้วไม่รับเปลี่ยนคืน หรือ เงื่อนไขการรับประกัน" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="sig-receiver" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้รับเงิน</label>
+            <input id="sig-receiver" type="text" placeholder="(ผู้รับเงิน)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label for="sig-buyer" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้ซื้อ / ผู้จ่ายเงิน</label>
+            <input id="sig-buyer" type="text" placeholder="(ผู้ซื้อ)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 leading-relaxed">
+          <strong>หมายเหตุทางบัญชี:</strong> บิลเงินสดและใบเสร็จรับเงินนี้ไม่ได้แยกภาษีมูลค่าเพิ่ม (VAT 7%) ออกจากราคา หากกิจการจดทะเบียน VAT และต้องแสดง VAT แยกต่างหาก ควรออกเป็นใบกำกับภาษีแทน
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Panel: Live A4 Preview -->
+    <section id="panel-preview" class="hidden lg:block lg:col-span-7 print-container">
+      <div class="no-print mb-3 flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span class="text-sm font-semibold text-slate-700">ตัวอย่างเอกสารขนาด A4 (อัปเดตอัตโนมัติ)</span>
+        </div>
+        <span class="text-xs text-slate-500">พร้อมพิมพ์และบันทึก PDF</span>
+      </div>
+
+      <div class="flex justify-center">
+        <div id="a4-document" class="a4-paper">
+          <!-- Top Content -->
+          <div>
+            <!-- Header Row -->
+            <div class="flex justify-between items-start gap-6 pb-5 border-b-2 border-slate-800">
+              <div class="flex items-start gap-4 flex-1 min-w-0">
+                <img id="prev-logo" src="" alt="Logo" class="hidden w-16 h-16 object-contain rounded shrink-0" />
+                <div class="min-w-0">
+                  <div id="prev-seller-name" class="text-lg font-bold text-slate-900 leading-snug">ชื่อร้าน / ชื่อบริษัท</div>
+                  <div id="prev-seller-branch" class="text-xs font-semibold text-slate-600 mt-0.5 hidden"></div>
+                  <div id="prev-seller-address" class="text-xs text-slate-600 mt-1 whitespace-pre-line leading-relaxed">ที่อยู่ร้านค้า</div>
+                  <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+                    <span id="prev-seller-taxid" class="hidden"></span>
+                    <span id="prev-seller-phone" class="hidden"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="inline-block bg-slate-900 text-white px-4 py-1.5 rounded-md text-base font-bold tracking-wide" id="prev-doc-title">บิลเงินสด</div>
+                <div id="prev-doc-subtitle" class="text-xs font-semibold text-slate-500 mt-1 hidden">CASH BILL</div>
+                <div class="mt-3 text-xs space-y-1">
+                  <div><span id="lbl-doc-no" class="text-slate-500">เลขที่:</span> <span id="prev-doc-no" class="font-bold text-slate-900">-</span></div>
+                  <div><span id="lbl-doc-date" class="text-slate-500">วันที่:</span> <span id="prev-doc-date" class="font-semibold text-slate-900">-</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Buyer & Payment Info Box -->
+            <div class="grid grid-cols-12 gap-4 my-4 bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs">
+              <div class="col-span-7 space-y-1">
+                <div id="lbl-buyer" class="font-bold text-slate-700 uppercase tracking-wide">ลูกค้า / ผู้ซื้อ</div>
+                <div id="prev-buyer-name" class="font-semibold text-slate-900 text-sm">-</div>
+                <div id="prev-buyer-address" class="text-slate-600 whitespace-pre-line hidden"></div>
+                <div id="prev-buyer-taxid" class="text-slate-600 hidden"></div>
+              </div>
+              <div class="col-span-5 space-y-1 border-l border-slate-200 pl-4">
+                <div id="lbl-payment" class="font-bold text-slate-700 uppercase tracking-wide">การชำระเงิน</div>
+                <div id="prev-payment-method" class="font-semibold text-slate-900">เงินสด</div>
+                <div id="prev-payment-bank" class="text-slate-600 hidden"></div>
+              </div>
+            </div>
+
+            <!-- Items Table -->
+            <table class="w-full border-collapse text-xs mt-3">
+              <thead>
+                <tr class="bg-slate-800 text-white">
+                  <th id="th-no" class="py-2 px-2.5 text-center font-semibold w-12 border border-slate-800">ลำดับ</th>
+                  <th id="th-desc" class="py-2 px-2.5 text-left font-semibold border border-slate-800">รายการ</th>
+                  <th id="th-qty" class="py-2 px-2.5 text-right font-semibold w-16 border border-slate-800">จำนวน</th>
+                  <th id="th-unit" class="py-2 px-2.5 text-center font-semibold w-16 border border-slate-800">หน่วย</th>
+                  <th id="th-price" class="py-2 px-2.5 text-right font-semibold w-24 border border-slate-800">ราคา/หน่วย</th>
+                  <th id="th-amount" class="py-2 px-2.5 text-right font-semibold w-28 border border-slate-800">จำนวนเงิน (บาท)</th>
+                </tr>
+              </thead>
+              <tbody id="prev-items-body"></tbody>
+            </table>
+
+            <!-- Totals & BahtText -->
+            <div class="grid grid-cols-12 gap-4 mt-4 items-start">
+              <div class="col-span-7 space-y-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-md px-3 py-2.5 text-xs">
+                  <div id="lbl-bahttext" class="text-[11px] font-semibold text-slate-500 mb-0.5">จำนวนเงิน (ตัวอักษร)</div>
+                  <div id="prev-baht-text" class="font-bold text-slate-900 text-sm">ศูนย์บาทถ้วน</div>
+                </div>
+                <div id="prev-note-box" class="hidden text-xs text-slate-600 border border-slate-200 rounded-md px-3 py-2">
+                  <span id="lbl-note" class="font-semibold text-slate-700">หมายเหตุ: </span>
+                  <span id="prev-note" class="whitespace-pre-line"></span>
+                </div>
+              </div>
+
+              <div class="col-span-5 text-xs space-y-1.5">
+                <div class="flex justify-between py-1 px-2 border-b border-slate-200">
+                  <span id="lbl-subtotal" class="text-slate-600">รวมเป็นเงิน</span>
+                  <span id="prev-subtotal" class="font-semibold text-slate-900">0.00</span>
+                </div>
+                <div id="prev-discount-row" class="hidden flex justify-between py-1 px-2 border-b border-slate-200 text-rose-600">
+                  <span id="lbl-discount">ส่วนลด</span>
+                  <span id="prev-discount" class="font-semibold">-0.00</span>
+                </div>
+                <div class="flex justify-between py-2 px-2.5 bg-slate-900 text-white rounded-md font-bold text-sm">
+                  <span id="lbl-grandtotal">ยอดรวมสุทธิ</span>
+                  <span id="prev-grand-total">0.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Signatures Footer -->
+          <div class="pt-10 mt-8 pb-8">
+            <div class="grid grid-cols-2 gap-12 text-xs text-center">
+              <div>
+                <div class="border-b border-dotted border-slate-400 h-10 mb-9"></div>
+                <div id="prev-sig-buyer" class="font-semibold text-slate-800">( ................................................ )</div>
+                <div id="lbl-sig-buyer" class="text-slate-500 mt-1">ผู้ซื้อ / ผู้จ่ายเงิน</div>
+              </div>
+              <div>
+                <div class="border-b border-dotted border-slate-400 h-10 mb-9"></div>
+                <div id="prev-sig-receiver" class="font-semibold text-slate-800">( ................................................ )</div>
+                <div id="lbl-sig-receiver" class="text-slate-500 mt-1">ผู้รับเงิน / ผู้ออกเอกสาร</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Clear Confirmation Modal -->
+  <div id="clear-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">ยืนยันการล้างข้อมูล?</h3>
+          <p class="text-xs text-slate-500">ข้อมูลผู้ซื้อ รายการสินค้า และเลขที่บิลจะถูกรีเซ็ต</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-clear" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">ยกเลิก</button>
+        <button id="btn-confirm-clear" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors">ยืนยันล้างข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">บันทึกเรียบร้อย</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+body {
+  font-family: 'Sarabun', 'Inter', sans-serif;
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+/* A4 Preview Paper (210mm x 297mm = 794px x 1123px at 96 DPI) */
+.a4-paper {
+  width: 794px;
+  min-height: 1123px;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  padding: 48px 52px;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: 'Sarabun', 'Tahoma', sans-serif;
+  letter-spacing: 0px !important;
+  font-kerning: normal;
+  font-variant-ligatures: normal;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+}
+
+.a4-paper * {
+  letter-spacing: 0px !important;
+  line-height: 1.5;
+}
+
+@media (max-width: 840px) {
+  .a4-paper {
+    width: 100%;
+    max-width: 794px;
+    padding: 24px 20px;
+    min-height: auto;
+  }
+}
+
+/* Print Styles */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0mm;
+  }
+
+  html,
+  body {
+    width: 210mm !important;
+    height: 297mm !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    display: block !important;
+    max-width: none !important;
+    width: 210mm !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-container {
+    display: block !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .a4-paper {
+    box-shadow: none !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    padding: 14mm 15mm !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+}
